@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz App</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qr-creator/dist/qr-creator.min.js"></script>
+<style>
+  :root {
+    --bg:#F9F8F6; --surface:#EFE9E3; --border:#D9CFC7;
+    --primary:#C9B59C; --primary-dark:#A8906F;
+    --text:#2C2A26; --text-muted:#7A7267; --text-light:#A8A090;
+    --success:#5A8A6A; --danger:#C05050; --warning:#C08040; --info:#5070A8;
+    --radius:12px; --radius-sm:8px; --shadow:0 2px 12px rgba(44,42,38,0.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:16px;line-height:1.6;}
+  .screen{display:none;min-height:100vh;padding:24px 16px;}
+  .screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .screen.top{justify-content:flex-start;padding-top:40px;}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:32px;width:100%;max-width:480px;box-shadow:var(--shadow);}
+  .card-wide{max-width:720px;} .card-full{max-width:1000px;}
+  h1{font-size:28px;font-weight:600;letter-spacing:-0.5px;}
+  h2{font-size:22px;font-weight:600;} h3{font-size:18px;font-weight:500;}
+  .subtitle{color:var(--text-muted);font-size:14px;margin-top:4px;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .field{margin-bottom:18px;}
+  label{display:block;font-size:13px;font-weight:500;color:var(--text-muted);margin-bottom:6px;letter-spacing:.3px;text-transform:uppercase;}
+  input,select,textarea{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);font-family:'Sarabun',sans-serif;font-size:15px;color:var(--text);transition:border-color .15s;outline:none;}
+  input:focus,select:focus,textarea:focus{border-color:var(--primary-dark);background:#fff;}
+  textarea{resize:vertical;min-height:100px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 24px;border-radius:var(--radius-sm);font-family:'Sarabun',sans-serif;font-size:15px;font-weight:500;cursor:pointer;border:none;transition:all .15s;text-decoration:none;}
+  .btn-primary{background:var(--primary);color:var(--text);}
+  .btn-primary:hover{background:var(--primary-dark);color:#fff;}
+  .btn-dark{background:var(--text);color:#fff;}
+  .btn-dark:hover{background:#1a1916;}
+  .btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-outline:hover{border-color:var(--text);}
+  .btn-success{background:var(--success);color:#fff;}
+  .btn-lg{padding:15px 36px;font-size:17px;border-radius:var(--radius);}
+  .btn-block{width:100%;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .logo{width:48px;height:48px;background:var(--text);border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:24px;}
+  .logo svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;}
+  .menu-item{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);cursor:pointer;transition:all .15s;margin-bottom:10px;text-decoration:none;color:var(--text);}
+  .menu-item:hover{border-color:var(--primary-dark);background:#fff;transform:translateX(4px);}
+  .menu-icon{width:42px;height:42px;border-radius:10px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;}
+  .menu-text h3{font-size:15px;margin:0;} .menu-text p{font-size:13px;color:var(--text-muted);margin:0;}
+  .quiz-code{text-align:center;padding:20px;background:var(--surface);border-radius:var(--radius);border:2px dashed var(--border);margin:16px 0;}
+  .quiz-code .code-label{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);}
+  .quiz-code .code-value{font-family:'IBM Plex Mono',monospace;font-size:44px;font-weight:500;letter-spacing:8px;color:var(--text);line-height:1;margin:6px 0;}
+  .live-counter{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;background:var(--surface);border-radius:var(--radius-sm);margin:16px 0;}
+  .live-dot{width:8px;height:8px;background:var(--success);border-radius:50%;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+  .countdown-ring{width:120px;height:120px;position:relative;margin:0 auto 16px;}
+  .countdown-ring svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:var(--surface);stroke-width:8;}
+  .ring-fill{fill:none;stroke:var(--primary);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s linear;}
+  .countdown-number{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:500;}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;}
+  .badge-waiting{background:#EEE8E0;color:#7A7267;}
+  .badge-active{background:#E0EEE4;color:#3A6A4A;}
+  .badge-done{background:#E0E8EE;color:#3A5070;}
+  .badge-graded{background:#E8E0EE;color:#5A3A7A;}
+  .badge-cheat{background:#EEE0D0;color:#A05020;}
+  .data-table{width:100%;border-collapse:collapse;font-size:14px;}
+  .data-table th{padding:10px 14px;text-align:left;font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);border-bottom:1px solid var(--border);}
+  .data-table td{padding:12px 14px;border-bottom:1px solid var(--bg);vertical-align:middle;}
+  .data-table tr:hover td{background:var(--bg);}
+  .grade-btn{padding:5px 11px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border);background:transparent;cursor:pointer;transition:all .1s;white-space:nowrap;}
+  .grade-btn.correct{background:#E0EEE4;border-color:#5A8A6A;color:#3A6A4A;}
+  .grade-btn.wrong{background:#EEE0E0;border-color:#C05050;color:#A03030;}
+  .grade-btn.absent{background:#EEE8D0;border-color:#C08040;color:#A06020;}
+  .grade-btn.leave{background:#E0E8EE;border-color:#5070A8;color:#3050A0;}
+  .cheat-overlay{display:none;position:fixed;inset:0;background:rgba(44,42,38,.95);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff;text-align:center;padding:40px;}
+  .cheat-overlay.show{display:flex;}
+  .answer-area textarea{font-size:16px;padding:16px;min-height:140px;background:#fff;border:2px solid var(--border);}
+  .answer-area textarea:focus{border-color:var(--primary-dark);}
+  .problem-box{background:var(--surface);border-radius:var(--radius);padding:20px;margin-bottom:16px;border-left:4px solid var(--primary);}
+  .problem-box p{font-size:16px;line-height:1.8;}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px;flex-wrap:wrap;}
+  .tab{padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;}
+  .tab.active{color:var(--text);border-bottom-color:var(--primary-dark);}
+  .filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .filter-btn{padding:6px 14px;border-radius:20px;font-size:13px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--text-muted);transition:all .15s;}
+  .filter-btn.active{background:var(--text);color:#fff;border-color:var(--text);}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:12px 24px;border-radius:var(--radius);font-size:14px;z-index:9998;opacity:0;transition:opacity .3s;white-space:nowrap;}
+  .toast.show{opacity:1;}
+  .waiting-anim{display:flex;gap:6px;justify-content:center;margin:20px 0;}
+  .waiting-anim span{width:8px;height:8px;background:var(--primary);border-radius:50%;animation:bounce 1.2s ease-in-out infinite;}
+  .waiting-anim span:nth-child(2){animation-delay:.2s;}
+  .waiting-anim span:nth-child(3){animation-delay:.4s;}
+  @keyframes bounce{0%,80%,100%{transform:scale(.7);opacity:.5}40%{transform:scale(1.2);opacity:1}}
+  .success-icon{width:72px;height:72px;background:#E0EEE4;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:32px;}
+  .divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+  .text-center{text-align:center;} .text-muted{color:var(--text-muted);} .text-small{font-size:13px;}
+  .mb-8{margin-bottom:8px;} .mb-16{margin-bottom:16px;} .mb-24{margin-bottom:24px;} .mt-16{margin-top:16px;}
+  .flex{display:flex;} .flex-between{display:flex;justify-content:space-between;align-items:center;}
+  .gap-8{gap:8px;} .row{display:flex;gap:12px;} .row>*{flex:1;}
+  .hidden{display:none!important;} .error-msg{color:var(--danger);font-size:13px;margin-top:6px;}
+  /* QR container */
+  #qrcode-container canvas,#qrcode-container img{border-radius:8px;}
+  @media(max-width:600px){.card{padding:24px 18px;}.quiz-code .code-value{font-size:34px;letter-spacing:5px;}h1{font-size:24px;}.row{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="card text-center">
+    <div class="logo" style="margin:0 auto 24px;">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    </div>
+    <h1 class="mb-8">Quiz App</h1>
+    <p class="subtitle mb-24">ระบบควิซหลังเรียน สำหรับห้องเรียน</p>
+    <div class="menu-item" onclick="showScreen('screen-student-join')">
+      <div class="menu-icon">🎓</div>
+      <div class="menu-text"><h3>นักเรียน</h3><p>เข้าร่วมควิซด้วยรหัส</p></div>
+      <span style="color:var(--text-muted)">→</span>
+    </div>
+    <div class="menu-item" onclick="showScreen('screen-teacher-login')">
+      <div class="menu-icon">👩‍🏫</div>
+      <div class="menu-text"><h3>ครู</h3><p>จัดการและสร้างควิซ</p></div>
+      <span style="color:var(--text-muted)">→</span>
+    </div>
+  </div>
+</div>
+
+<!-- TEACHER LOGIN -->
+<div id="screen-teacher-login" class="screen">
+  <div class="card">
+    <button class="btn btn-outline mb-24" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-home')">← กลับ</button>
+    <h2 class="mb-8">เข้าสู่ระบบครู</h2>
+    <p class="subtitle mb-24">กรุณาใส่รหัสผ่านเพื่อเข้าใช้งาน</p>
+    <div class="field">
+      <label>รหัสผ่าน</label>
+      <input type="password" id="teacher-pass" placeholder="••••••••••" onkeydown="if(event.key==='Enter')teacherLogin()">
+      <div class="error-msg hidden" id="login-error">รหัสผ่านไม่ถูกต้อง</div>
+    </div>
+    <button class="btn btn-dark btn-block btn-lg" onclick="teacherLogin()">เข้าสู่ระบบ</button>
+  </div>
+</div>
+
+<!-- TEACHER MENU -->
+<div id="screen-teacher-menu" class="screen">
+  <div class="card">
+    <div class="flex-between mb-24">
+      <div><h2>เมนูหลัก</h2><p class="subtitle">สวัสดี, ครู 👋</p></div>
+      <button class="btn btn-outline" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-home')">ออกจากระบบ</button>
+    </div>
+    <div class="menu-item" onclick="initCreateQuiz()">
+      <div class="menu-icon">✏️</div>
+      <div class="menu-text"><h3>เริ่มควิซใหม่</h3><p>สร้างและเปิดควิซให้นักเรียน</p></div>
+      <span style="color:var(--text-muted)">→</span>
+    </div>
+    <div class="menu-item" onclick="loadGradingList()">
+      <div class="menu-icon">📝</div>
+      <div class="menu-text"><h3>ตรวจควิซ / ประวัติ</h3><p>ให้คะแนนและดูรายการควิซ</p></div>
+      <span style="color:var(--text-muted)">→</span>
+    </div>
+    <div class="menu-item" onclick="loadDashboard()">
+      <div class="menu-icon">📊</div>
+      <div class="menu-text"><h3>แดชบอร์ดสรุป</h3><p>รายงานคะแนนทั้งหมด</p></div>
+      <span style="color:var(--text-muted)">→</span>
+    </div>
+    <div class="menu-item" onclick="showScreen('screen-upload-students')">
+      <div class="menu-icon">👥</div>
+      <div class="menu-text"><h3>อัพโหลดรายชื่อนักเรียน</h3><p>นำเข้าข้อมูลนักเรียน</p></div>
+      <span style="color:var(--text-muted)">→</span>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE QUIZ -->
+<div id="screen-create-quiz" class="screen top">
+  <div class="card" style="max-width:540px;">
+    <button class="btn btn-outline mb-24" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-teacher-menu')">← กลับ</button>
+    <h2 class="mb-24">สร้างควิซใหม่</h2>
+    <div class="row">
+      <div class="field">
+        <label>วันที่</label>
+        <input type="date" id="q-date">
+      </div>
+      <div class="field">
+        <label>ห้องเรียน</label>
+        <!-- โหลดจาก sheet อัตโนมัติ -->
+        <select id="q-class"><option value="">กำลังโหลด...</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>โจทย์ / คำถาม</label>
+      <textarea id="q-problem" placeholder="พิมพ์โจทย์หรือคำถามที่ต้องการให้นักเรียนตอบ..."></textarea>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>คะแนนเต็ม</label>
+        <input type="number" id="q-score" value="10" min="1" max="100">
+      </div>
+      <div class="field">
+        <label>เวลา (วินาที)</label>
+        <input type="number" id="q-time" value="300" min="30" max="3600">
+      </div>
+    </div>
+    <button class="btn btn-dark btn-block btn-lg" onclick="createQuiz()">สร้างควิซ →</button>
+  </div>
+</div>
+
+<!-- STANDBY (ครูรอ) -->
+<div id="screen-standby" class="screen">
+  <div class="card" style="max-width:420px;">
+    <div class="flex-between mb-16">
+      <span class="badge badge-waiting">⏳ รอนักเรียน</span>
+      <button class="btn btn-outline" style="padding:7px 14px;font-size:13px;" onclick="cancelQuiz()">ยกเลิก</button>
+    </div>
+    <div class="quiz-code">
+      <div class="code-label">รหัสควิซ</div>
+      <div class="code-value mono" id="display-code">----</div>
+      <div id="qrcode-container" style="margin-top:14px;display:flex;justify-content:center;"></div>
+    </div>
+    <div class="live-counter">
+      <div class="live-dot"></div>
+      <span style="font-size:22px;font-weight:600;" id="waiting-count">0</span>
+      <span class="text-muted text-small">นักเรียนรอเข้า</span>
+    </div>
+    <button class="btn btn-dark btn-block btn-lg" onclick="startQuiz()">▶ เริ่มควิซเลย</button>
+  </div>
+</div>
+
+<!-- RUNNING (ครูดูระหว่างทำ) -->
+<div id="screen-running" class="screen">
+  <div class="card" style="max-width:420px;">
+    <div class="flex-between mb-20">
+      <span class="badge badge-active">🟢 กำลังทำควิซ</span>
+      <span class="text-small text-muted mono" id="current-quiz-id"></span>
+    </div>
+    <div class="countdown-ring">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle class="ring-bg" cx="60" cy="60" r="52"/>
+        <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52" stroke-dasharray="327" stroke-dashoffset="0"/>
+      </svg>
+      <div class="countdown-number" id="teacher-countdown">--:--</div>
+    </div>
+    <div class="live-counter">
+      <div class="live-dot"></div>
+      <span style="font-size:18px;font-weight:600;" id="submitted-count">0</span>
+      <span class="text-muted text-small">/ <span id="total-count">0</span> คน ส่งแล้ว</span>
+    </div>
+    <div class="problem-box"><p id="running-problem" style="color:var(--text-muted);font-size:14px;"></p></div>
+    <button class="btn btn-outline btn-block" onclick="endQuiz()">⏹ หยุดและตรวจ</button>
+  </div>
+</div>
+
+<!-- QUIZ ENDED (ครู) -->
+<div id="screen-quiz-ended" class="screen">
+  <div class="card text-center">
+    <div class="success-icon">🏁</div>
+    <h2 class="mb-8">ควิซสิ้นสุดแล้ว</h2>
+    <p class="text-muted mb-24">นักเรียนส่งคำตอบ <strong id="final-submitted">0</strong> คน</p>
+    <div class="row">
+      <button class="btn btn-dark" onclick="loadGradingList()">📝 ตรวจควิซ</button>
+      <button class="btn btn-outline" onclick="showScreen('screen-teacher-menu')">กลับเมนู</button>
+    </div>
+  </div>
+</div>
+
+<!-- GRADING LIST -->
+<div id="screen-grading-list" class="screen top">
+  <div class="card card-full">
+    <button class="btn btn-outline mb-20" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-teacher-menu')">← กลับ</button>
+    <div class="flex-between mb-16">
+      <div><h2>รายการควิซทั้งหมด</h2><p class="subtitle">คลิก "ตรวจ" เพื่อให้คะแนน</p></div>
+    </div>
+    <!-- Filter bar -->
+    <div class="filter-bar" id="grade-filter-bar">
+      <button class="filter-btn active" onclick="filterGradeList('all',this)">ทั้งหมด</button>
+      <button class="filter-btn" onclick="filterGradeList('ยังไม่ตรวจ',this)">ยังไม่ตรวจ</button>
+      <button class="filter-btn" onclick="filterGradeList('ตรวจแล้ว',this)">ตรวจแล้ว</button>
+      <button class="filter-btn" onclick="filterGradeList('จบ',this)">จบ (รอตรวจ)</button>
+    </div>
+    <div id="grading-list-content"><p class="text-muted text-center" style="padding:40px;">กำลังโหลด...</p></div>
+  </div>
+</div>
+
+<!-- GRADING DETAIL -->
+<div id="screen-grading-detail" class="screen top">
+  <div class="card card-full">
+    <button class="btn btn-outline mb-20" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-grading-list')">← กลับรายการ</button>
+    <div class="flex-between mb-16">
+      <div>
+        <h2 id="grade-detail-title">ตรวจควิซ</h2>
+        <p class="subtitle" id="grade-detail-subtitle"></p>
+      </div>
+    </div>
+    <div class="problem-box mb-16">
+      <div class="text-small text-muted mb-8">โจทย์</div>
+      <p id="grade-problem-text"></p>
+    </div>
+    <div id="grading-students-content"><p class="text-muted">กำลังโหลด...</p></div>
+    <div class="mt-16 text-center">
+      <button class="btn btn-success" onclick="saveGrades()">💾 บันทึกคะแนนทั้งหมด</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="screen-dashboard" class="screen top">
+  <div class="card card-full">
+    <button class="btn btn-outline mb-20" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-teacher-menu')">← กลับ</button>
+    <h2 class="mb-8">แดชบอร์ดสรุปคะแนน</h2>
+    <p class="subtitle mb-24">คะแนนรวมทุกควิซแยกตามห้องเรียน</p>
+    <div id="dashboard-content"><p class="text-muted text-center" style="padding:40px;">กำลังโหลด...</p></div>
+  </div>
+</div>
+
+<!-- UPLOAD STUDENTS -->
+<div id="screen-upload-students" class="screen">
+  <div class="card">
+    <button class="btn btn-outline mb-24" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-teacher-menu')">← กลับ</button>
+    <h2 class="mb-8">อัพโหลดรายชื่อนักเรียน</h2>
+    <p class="subtitle mb-24">ไฟล์ CSV: ห้อง, เลขที่, ชื่อ-นามสกุล</p>
+    <div class="field">
+      <label>เลือกไฟล์ CSV</label>
+      <input type="file" id="student-csv" accept=".csv">
+    </div>
+    <div style="background:var(--surface);border-radius:var(--radius-sm);padding:16px;font-size:13px;color:var(--text-muted);margin-bottom:20px;">
+      <strong>รูปแบบ CSV:</strong><br>
+      ม.1/1,1,นายสมชาย ใจดี<br>
+      ม.1/1,2,นางสาวสมหญิง รักเรียน
+    </div>
+    <button class="btn btn-dark btn-block" onclick="uploadStudents()">อัพโหลด</button>
+    <div id="upload-result" style="margin-top:16px;font-size:14px;text-align:center;"></div>
+  </div>
+</div>
+
+<!-- STUDENT JOIN -->
+<div id="screen-student-join" class="screen">
+  <div class="card">
+    <button class="btn btn-outline mb-24" style="padding:7px 14px;font-size:13px;" onclick="showScreen('screen-home')">← กลับ</button>
+    <h2 class="mb-8">เข้าร่วมควิซ</h2>
+    <p class="subtitle mb-24">ใส่รหัสที่ครูแสดงหน้าชั้น</p>
+    <div class="field">
+      <label>รหัสควิซ (4 ตัวอักษร)</label>
+      <input type="text" id="join-code" placeholder="XXXX" maxlength="4"
+        style="text-align:center;font-size:36px;font-family:'IBM Plex Mono',monospace;letter-spacing:10px;padding:16px;"
+        oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"
+        onkeydown="if(event.key==='Enter')joinQuiz()">
+    </div>
+    <button class="btn btn-dark btn-block btn-lg" onclick="joinQuiz()">เข้าร่วม →</button>
+    <div class="error-msg hidden text-center mt-8" id="join-error">ไม่พบรหัสนี้ หรือควิซสิ้นสุดแล้ว</div>
+  </div>
+</div>
+
+<!-- STUDENT SELECT NUMBER (ไม่ต้องเลือกห้อง) -->
+<div id="screen-student-select" class="screen">
+  <div class="card">
+    <h2 class="mb-8">เลือกเลขที่ของคุณ</h2>
+    <p class="subtitle mb-4">ควิซนี้สำหรับห้อง <strong id="quiz-class-display">-</strong></p>
+    <p class="text-small text-muted mb-24">เลือกเลขที่แล้วระบบจะดึงชื่อให้อัตโนมัติ</p>
+    <div class="field">
+      <label>เลขที่</label>
+      <select id="student-number-select" onchange="loadStudentNameByNumber()">
+        <option value="">— เลือกเลขที่ —</option>
+      </select>
+    </div>
+    <div id="student-name-preview" class="hidden" style="background:var(--surface);border-radius:var(--radius-sm);padding:20px;text-align:center;margin-bottom:20px;">
+      <div class="text-small text-muted mb-8">ชื่อของคุณ</div>
+      <div style="font-size:20px;font-weight:600;" id="preview-name">-</div>
+    </div>
+    <div class="error-msg hidden mb-16" id="select-error">ไม่พบข้อมูลนักเรียน กรุณาติดต่อครู</div>
+    <button class="btn btn-dark btn-block btn-lg" id="btn-confirm-student" onclick="confirmStudent()" disabled>ยืนยัน →</button>
+  </div>
+</div>
+
+<!-- STUDENT WAITING -->
+<div id="screen-student-waiting" class="screen">
+  <div class="card text-center">
+    <div class="badge badge-waiting mb-16">⏳ รอครูเริ่ม</div>
+    <h2 id="wait-quiz-id" class="mb-8"></h2>
+    <div class="waiting-anim"><span></span><span></span><span></span></div>
+    <p class="text-small text-muted" style="margin-top:8px;">อย่าปิดหน้านี้ รอครูกด Start</p>
+    <hr class="divider">
+    <div class="text-small text-muted">
+      <span id="wait-student-name">-</span> · ห้อง <span id="wait-student-class">-</span> เลขที่ <span id="wait-student-num">-</span>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT ANSWERING -->
+<div id="screen-student-answer" class="screen">
+  <div class="card" style="max-width:560px;">
+    <div class="flex-between mb-16">
+      <div class="text-small text-muted"><span id="ans-name">-</span> · เลขที่ <span id="ans-num">-</span></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="mono" id="student-countdown" style="font-size:20px;font-weight:600;color:var(--text);">--:--</span>
+      </div>
+    </div>
+    <div class="problem-box">
+      <div class="text-small text-muted mb-8">โจทย์</div>
+      <p id="student-problem"></p>
+    </div>
+    <div class="answer-area field">
+      <label>คำตอบของคุณ (ห้ามวางข้อความ)</label>
+      <textarea id="student-answer" placeholder="พิมพ์คำตอบที่นี่..." rows="5"></textarea>
+    </div>
+    <button class="btn btn-dark btn-block btn-lg" id="btn-submit-answer" onclick="submitAnswer()">ส่งคำตอบ ✓</button>
+  </div>
+</div>
+
+<!-- STUDENT SUBMITTED -->
+<div id="screen-submitted" class="screen">
+  <div class="card text-center">
+    <div class="success-icon" id="submit-icon">✅</div>
+    <h2 class="mb-8" id="submit-title">ส่งเรียบร้อย!</h2>
+    <p class="text-muted" id="submit-desc">รอครูตรวจคะแนน</p>
+  </div>
+</div>
+
+<!-- ANTI-CHEAT OVERLAY -->
+<div id="cheat-overlay" class="cheat-overlay">
+  <div style="font-size:48px;">⚠️</div>
+  <h2 style="color:#fff;">คำเตือน!</h2>
+  <p style="color:rgba(255,255,255,.8);max-width:300px;">คุณออกจากหน้าควิซ ครูได้รับการแจ้งเตือนแล้ว</p>
+  <p style="color:rgba(255,255,255,.6);font-size:13px;" id="cheat-counter"></p>
+  <button class="btn btn-primary" onclick="dismissCheatOverlay()">กลับสู่ควิซทันที</button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzEo5IzsnksV8S23BWFnVytABt3vUluDhUl0Y0xItCzfg_Tc6K4h9p7dzdNFHSfwksE/exec'; // ← ใส่ URL ของ Google Apps Script
+
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+let currentQuiz = null;
+let currentStudent = { name:'', class:'', number:'' };
+let teacherTimer = null, studentTimer = null, pollingInterval = null;
+let cheatCount = 0;
+let allQuizList = []; // เก็บไว้สำหรับ filter
+
+// ══════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('active'); window.scrollTo(0,0); }
+}
+
+// ══════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════
+function toast(msg, dur=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ══════════════════════════════════════
+//  API  — เพิ่ม cache-busting + retry
+// ══════════════════════════════════════
+async function api(action, data={}, retries=2) {
+  const params = new URLSearchParams({ action, _t: Date.now(), ...data });
+  for (let i=0; i<=retries; i++) {
+    try {
+      const res = await fetch(`${GAS_URL}?${params}`, { cache:'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch(e) {
+      if (i === retries) return { success:false, error: e.message };
+      await new Promise(r => setTimeout(r, 800));
+    }
+  }
+}
+
+async function apiPost(action, data={}, retries=2) {
+  for (let i=0; i<=retries; i++) {
+    try {
+      const res = await fetch(GAS_URL, {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({ action, ...data })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch(e) {
+      if (i === retries) return { success:false, error: e.message };
+      await new Promise(r => setTimeout(r, 800));
+    }
+  }
+}
+
+// ══════════════════════════════════════
+//  TEACHER LOGIN
+// ══════════════════════════════════════
+function teacherLogin() {
+  const pass = document.getElementById('teacher-pass').value;
+  if (pass === 'lovememine') {
+    document.getElementById('login-error').classList.add('hidden');
+    document.getElementById('teacher-pass').value = '';
+    showScreen('screen-teacher-menu');
+  } else {
+    document.getElementById('login-error').classList.remove('hidden');
+  }
+}
+
+// ══════════════════════════════════════
+//  CREATE QUIZ  — โหลดห้องจาก Sheet
+// ══════════════════════════════════════
+async function initCreateQuiz() {
+  showScreen('screen-create-quiz');
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('q-date').value = today;
+  // โหลดห้องจาก sheet
+  const sel = document.getElementById('q-class');
+  sel.innerHTML = '<option value="">กำลังโหลด...</option>';
+  const res = await api('getClasses');
+  sel.innerHTML = '<option value="">เลือกห้อง</option>';
+  if (res.success && res.classes && res.classes.length > 0) {
+    res.classes.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c; o.textContent = c;
+      sel.appendChild(o);
+    });
+  } else {
+    sel.innerHTML = '<option value="">ไม่พบห้อง — อัพโหลดรายชื่อก่อน</option>';
+  }
+}
+
+async function createQuiz() {
+  const date = document.getElementById('q-date').value;
+  const cls = document.getElementById('q-class').value;
+  const problem = document.getElementById('q-problem').value.trim();
+  const score = document.getElementById('q-score').value;
+  const time = document.getElementById('q-time').value;
+  if (!date || !cls || !problem) { toast('กรุณากรอกข้อมูลให้ครบ'); return; }
+  toast('กำลังสร้างควิซ...');
+  const res = await apiPost('createQuiz', { date, class: cls, problem, score, time });
+  if (res.success) {
+    currentQuiz = { id: res.quizId, code: res.code, problem, score, time: parseInt(time), class: cls };
+    showStandby();
+  } else {
+    toast('เกิดข้อผิดพลาด: ' + (res.error || 'ไม่สามารถสร้างได้'));
+  }
+}
+
+// ══════════════════════════════════════
+//  QR CODE  — ใช้ Google Chart API (ไม่ต้องโหลด lib)
+// ══════════════════════════════════════
+function showStandby() {
+  document.getElementById('display-code').textContent = currentQuiz.code;
+  const qrEl = document.getElementById('qrcode-container');
+  const quizUrl = window.location.href.split('?')[0] + '?code=' + currentQuiz.code;
+  qrEl.innerHTML = '<canvas id="qr-canvas"></canvas>';
+  QrCreator.render({
+    text: quizUrl,
+    radius: 0.1,
+    ecLevel: 'M',
+    fill: '#2C2A26',
+    background: '#F9F8F6',
+    size: 160
+  }, document.getElementById('qr-canvas'));
+  showScreen('screen-standby');
+  startWaitingPolling();
+}
+
+// ══════════════════════════════════════
+//  POLLING WITH JITTER (รองรับ 40 คนพร้อมกัน)
+// ══════════════════════════════════════
+let pollActive = false;
+let pollTeacherWait = false;
+let pollTeacherRun  = false;
+let pollStudent     = false;
+
+function stopAllPolling() {
+  pollActive = false; pollTeacherWait = false;
+  pollTeacherRun = false; pollStudent = false;
+  clearInterval(pollingInterval);
+}
+
+function scheduleLoop(flagGetter, fn, baseMs=4000, jitterMs=2000) {
+  const loop = async () => {
+    if (!flagGetter()) return;
+    await fn();
+    if (!flagGetter()) return;
+    const delay = baseMs + Math.random() * jitterMs;
+    setTimeout(loop, delay);
+  };
+  const delay = baseMs + Math.random() * jitterMs;
+  setTimeout(loop, delay);
+}
+
+function startWaitingPolling() {
+  stopAllPolling();
+  pollTeacherWait = true;
+  scheduleLoop(() => pollTeacherWait, async () => {
+    const res = await api('getWaitingCount', { quizId: currentQuiz.id });
+    if (res.success) document.getElementById('waiting-count').textContent = res.count;
+  }, 4000, 2000);
+}
+
+function startSubmittedPolling() {
+  pollTeacherRun = true;
+  scheduleLoop(() => pollTeacherRun, async () => {
+    const res = await api('getSubmittedCount', { quizId: currentQuiz.id });
+    if (res.success) document.getElementById('submitted-count').textContent = res.submitted;
+  }, 4000, 2000);
+}
+
+function startStudentPolling() {
+  stopAllPolling();
+  pollStudent = true;
+  scheduleLoop(() => pollStudent, async () => {
+    const res = await api('getQuizStatus', { quizId: currentQuiz.id });
+    if (!res.success) return;
+    if (res.status === 'เริ่ม') {
+      pollStudent = false;
+      currentQuiz.problem = res.problem || currentQuiz.problem;
+      currentQuiz.time = res.time || currentQuiz.time;
+      startAnswering();
+    } else if (res.status === 'จบ') {
+      pollStudent = false;
+      showTimeoutScreen();
+    }
+  }, 3000, 2000);
+}
+
+// ══════════════════════════════════════
+//  START QUIZ
+// ══════════════════════════════════════
+async function startQuiz() {
+  const res = await apiPost('startQuiz', { quizId: currentQuiz.id });
+  if (res.success) {
+    stopAllPolling();
+    document.getElementById('current-quiz-id').textContent = currentQuiz.code;
+    document.getElementById('running-problem').textContent = currentQuiz.problem;
+    document.getElementById('total-count').textContent = res.totalStudents || '?';
+    showScreen('screen-running');
+    startTeacherTimer();
+    startSubmittedPolling();
+  } else { toast('เกิดข้อผิดพลาด กรุณาลองใหม่'); }
+}
+
+function startTeacherTimer() {
+  let remaining = currentQuiz.time;
+  const total = currentQuiz.time;
+  const circ = 2 * Math.PI * 52; // 326.7
+  function tick() {
+    const mm = String(Math.floor(remaining/60)).padStart(2,'0');
+    const ss = String(remaining%60).padStart(2,'0');
+    document.getElementById('teacher-countdown').textContent = `${mm}:${ss}`;
+    const offset = ((total-remaining)/total) * circ;
+    document.getElementById('ring-fill').style.strokeDashoffset = offset;
+    if (remaining <= 0) { clearInterval(teacherTimer); clearInterval(pollingInterval); autoEndQuiz(); }
+    else remaining--;
+  }
+  tick();
+  teacherTimer = setInterval(tick, 1000);
+}
+
+// ── startSubmittedPolling / startStudentPolling defined above ──
+
+async function endQuiz() {
+  clearInterval(teacherTimer); stopAllPolling();
+  await apiPost('endQuiz', { quizId: currentQuiz.id });
+  const res = await api('getSubmittedCount', { quizId: currentQuiz.id });
+  document.getElementById('final-submitted').textContent = res.submitted || 0;
+  showScreen('screen-quiz-ended');
+}
+
+async function autoEndQuiz() {
+  stopAllPolling();
+  await apiPost('endQuiz', { quizId: currentQuiz.id });
+  const res = await api('getSubmittedCount', { quizId: currentQuiz.id });
+  document.getElementById('final-submitted').textContent = res.submitted || 0;
+  showScreen('screen-quiz-ended');
+}
+
+async function cancelQuiz() {
+  if (!confirm('ยกเลิกควิซนี้?')) return;
+  stopAllPolling();
+  await apiPost('cancelQuiz', { quizId: currentQuiz.id });
+  showScreen('screen-teacher-menu');
+}
+
+// ══════════════════════════════════════
+//  GRADING LIST  + FILTER
+// ══════════════════════════════════════
+async function loadGradingList() {
+  showScreen('screen-grading-list');
+  document.getElementById('grading-list-content').innerHTML =
+    '<p class="text-muted text-center" style="padding:40px;">กำลังโหลด...</p>';
+  const res = await api('getQuizList');
+  if (!res.success || !res.quizzes || res.quizzes.length === 0) {
+    document.getElementById('grading-list-content').innerHTML =
+      '<p class="text-muted text-center" style="padding:40px;">ยังไม่มีควิซ</p>';
+    return;
+  }
+  allQuizList = res.quizzes;
+  renderGradeList(allQuizList);
+}
+
+function renderGradeList(quizzes) {
+  const el = document.getElementById('grading-list-content');
+  if (quizzes.length === 0) {
+    el.innerHTML = '<p class="text-muted text-center" style="padding:24px;">ไม่มีควิซในหมวดนี้</p>';
+    return;
+  }
+  el.innerHTML = `<table class="data-table">
+    <thead><tr>
+      <th>รหัส</th><th>วันที่</th><th>ห้อง</th><th>ควิซ</th><th>สถานะตรวจ</th><th></th>
+    </tr></thead>
+    <tbody>
+    ${quizzes.map(q => {
+      const gradeBadge = q.graded
+        ? '<span class="badge badge-graded">✓ ตรวจแล้ว</span>'
+        : '<span class="badge badge-waiting">○ ยังไม่ตรวจ</span>';
+      const statusBadge = q.status === 'จบ' ? '<span class="badge badge-done">จบ</span>'
+        : q.status === 'เริ่ม' ? '<span class="badge badge-active">กำลังทำ</span>'
+        : '<span class="badge badge-waiting">รอ</span>';
+      return `<tr>
+        <td class="mono" style="font-weight:600;">${q.code}</td>
+        <td>${q.date}</td>
+        <td>${q.class}</td>
+        <td>${statusBadge}</td>
+        <td>${gradeBadge}</td>
+        <td><button class="btn btn-outline" style="padding:6px 14px;font-size:13px;"
+          onclick="loadGradingDetail('${q.quizId}','${q.code}','${q.class}','${escAttr(q.problem)}','${q.score}')">ตรวจ →</button></td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function filterGradeList(filter, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (filter === 'all') { renderGradeList(allQuizList); return; }
+  if (filter === 'ยังไม่ตรวจ') { renderGradeList(allQuizList.filter(q => !q.graded)); return; }
+  if (filter === 'ตรวจแล้ว')   { renderGradeList(allQuizList.filter(q => q.graded)); return; }
+  if (filter === 'จบ')         { renderGradeList(allQuizList.filter(q => q.status === 'จบ' && !q.graded)); return; }
+}
+
+// ══════════════════════════════════════
+//  GRADING DETAIL  + แสดงทุจริต
+// ══════════════════════════════════════
+let gradingData = {};
+
+async function loadGradingDetail(quizId, code, cls, problem, maxScore) {
+  gradingData = { quizId, code, cls, problem, maxScore };
+  document.getElementById('grade-detail-title').textContent = `ควิซ ${code}`;
+  document.getElementById('grade-detail-subtitle').textContent = `${cls} · คะแนนเต็ม ${maxScore}`;
+  document.getElementById('grade-problem-text').textContent = problem;
+  showScreen('screen-grading-detail');
+  document.getElementById('grading-students-content').innerHTML = '<p class="text-muted">กำลังโหลด...</p>';
+  const res = await api('getResults', { quizId });
+  const el = document.getElementById('grading-students-content');
+  if (!res.success || !res.results || res.results.length === 0) {
+    el.innerHTML = '<p class="text-muted text-center" style="padding:24px;">ยังไม่มีคำตอบ</p>';
+    return;
+  }
+  el.innerHTML = `<table class="data-table">
+    <thead><tr>
+      <th>เลขที่</th><th>ชื่อ</th><th>คำตอบ</th><th>ทุจริต</th><th>ให้คะแนน</th><th>สถานะ</th>
+    </tr></thead>
+    <tbody>
+    ${res.results.map((r, i) => {
+      const cheatBadge = r.cheatCount > 0
+        ? `<span class="badge badge-cheat">⚠ ${r.cheatCount} ครั้ง</span>`
+        : '<span style="color:var(--text-light);font-size:12px;">-</span>';
+      const prevGrade = r.status && r.status !== 'รอ' && r.status !== 'ส่งแล้ว' ? r.status : '';
+      return `<tr id="row-${i}">
+        <td>${r.number}</td>
+        <td>${r.name}</td>
+        <td style="max-width:220px;word-break:break-word;font-size:13px;white-space:pre-wrap;">${r.answer || '<span style="color:var(--text-light)">—</span>'}</td>
+        <td>${cheatBadge}</td>
+        <td>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="grade-btn ${prevGrade==='ถูก'?'correct':''}" onclick="setGrade(${i},'ถูก','${maxScore}')">✓ ถูก</button>
+            <button class="grade-btn ${prevGrade==='ผิด'?'wrong':''}"  onclick="setGrade(${i},'ผิด','0')">✗ ผิด</button>
+            <button class="grade-btn ${prevGrade==='ลา'?'leave':''}"   onclick="setGrade(${i},'ลา','0')">ลา</button>
+            <button class="grade-btn ${prevGrade==='ขาด'?'absent':''}" onclick="setGrade(${i},'ขาด','0')">ขาด</button>
+          </div>
+        </td>
+        <td><span class="badge ${getBadgeClass(prevGrade||r.status)}" id="status-${i}">${prevGrade||r.status||'-'}</span></td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+  gradingData.results = res.results;
+}
+
+function getBadgeClass(s) {
+  if (s==='ถูก') return 'badge-active';
+  if (s==='ผิด') return 'badge-done';
+  if (s==='ลา'||s==='ขาด') return 'badge-waiting';
+  return 'badge-waiting';
+}
+
+function setGrade(idx, status, score) {
+  if (!gradingData.results) return;
+  gradingData.results[idx].newStatus = status;
+  gradingData.results[idx].newScore = score;
+  document.getElementById(`status-${idx}`).textContent = status;
+  document.getElementById(`status-${idx}`).className = 'badge ' + getBadgeClass(status);
+  const btns = document.querySelectorAll(`#row-${idx} .grade-btn`);
+  btns.forEach(b => {
+    b.classList.remove('correct','wrong','absent','leave');
+    if (b.textContent.includes('ถูก') && status==='ถูก') b.classList.add('correct');
+    else if (b.textContent.includes('ผิด') && status==='ผิด') b.classList.add('wrong');
+    else if (b.textContent.includes('ลา') && status==='ลา') b.classList.add('leave');
+    else if (b.textContent.includes('ขาด') && status==='ขาด') b.classList.add('absent');
+  });
+}
+
+async function saveGrades() {
+  if (!gradingData.results) return;
+  const grades = gradingData.results
+    .filter(r => r.newStatus)
+    .map(r => ({ number: r.number, status: r.newStatus, score: r.newScore }));
+  if (grades.length === 0) { toast('ยังไม่ได้ตรวจเลย'); return; }
+  const res = await apiPost('saveGrades', { quizId: gradingData.quizId, grades: JSON.stringify(grades) });
+  if (res.success) toast('บันทึกคะแนนเรียบร้อย ✓');
+  else toast('เกิดข้อผิดพลาด');
+}
+
+// ══════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════
+async function loadDashboard() {
+  showScreen('screen-dashboard');
+  const res = await api('getDashboard');
+  const el = document.getElementById('dashboard-content');
+  if (!res.success || !res.data || Object.keys(res.data).length===0) {
+    el.innerHTML = '<p class="text-muted text-center" style="padding:40px;">ยังไม่มีข้อมูล</p>';
+    return;
+  }
+  const tabs = Object.keys(res.data);
+  el.innerHTML = `
+    <div class="tabs" id="dash-tabs">
+      ${tabs.map((cls,i) => `<button class="tab ${i===0?'active':''}" onclick="showDashTab('${cls}',this)">${cls}</button>`).join('')}
+    </div>
+    ${tabs.map((cls,i) => `
+      <div id="dash-${CSS.escape(cls)}" style="${i===0?'':'display:none'}">
+        ${renderDashTable(cls, res.data[cls])}
+      </div>`).join('')}`;
+}
+
+function renderDashTable(cls, data) {
+  if (!data.students || data.students.length===0) return '<p class="text-muted">ยังไม่มีข้อมูล</p>';
+  const qs = data.quizzes || [];
+  return `<div style="overflow-x:auto;"><table class="data-table">
+    <thead><tr>
+      <th>เลขที่</th><th>ชื่อ</th>
+      ${qs.map(q => `<th style="text-align:center;">${q.code}<br><span style="font-weight:400;text-transform:none;font-size:11px;">${q.date}</span></th>`).join('')}
+      <th style="text-align:center;">รวม</th>
+    </tr></thead>
+    <tbody>
+    ${data.students.map(s => `<tr>
+      <td>${s.number}</td><td>${s.name}</td>
+      ${qs.map(q => { const r=s.scores[q.quizId]; return `<td style="text-align:center;">${r!==undefined?r:'—'}</td>`; }).join('')}
+      <td style="font-weight:700;text-align:center;">${s.total}</td>
+    </tr>`).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+function showDashTab(cls, btn) {
+  document.querySelectorAll('#dash-tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('[id^="dash-"]').forEach(d => d.style.display='none');
+  document.getElementById(`dash-${CSS.escape(cls)}`).style.display='';
+}
+
+// ══════════════════════════════════════
+//  UPLOAD STUDENTS
+// ══════════════════════════════════════
+async function uploadStudents() {
+  const file = document.getElementById('student-csv').files[0];
+  if (!file) { toast('กรุณาเลือกไฟล์ก่อน'); return; }
+  const text = await file.text();
+  const rows = text.trim().split('\n').map(r => r.split(',').map(c => c.trim()));
+  toast('กำลังอัพโหลด...');
+  const res = await apiPost('uploadStudents', { students: JSON.stringify(rows) });
+  const el = document.getElementById('upload-result');
+  if (res.success) {
+    el.style.color = 'var(--success)';
+    el.textContent = `✓ อัพโหลดสำเร็จ ${res.count} คน`;
+    toast('อัพโหลดเรียบร้อย');
+  } else {
+    el.style.color = 'var(--danger)';
+    el.textContent = 'เกิดข้อผิดพลาด: ' + res.error;
+  }
+}
+
+// ══════════════════════════════════════
+//  STUDENT: JOIN  — ตรวจ ห้ามเข้าถ้าจบแล้ว
+// ══════════════════════════════════════
+async function joinQuiz() {
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (code.length < 4) { toast('รหัสควิซต้อง 4 ตัวอักษร'); return; }
+  document.getElementById('join-error').classList.add('hidden');
+  toast('กำลังตรวจสอบ...');
+  const res = await api('getQuizByCode', { code });
+  if (res.success && res.quiz) {
+    currentQuiz = res.quiz;
+    // โหลดเลขที่ของห้องนั้น
+    await loadNumbersForClass(currentQuiz.class);
+    document.getElementById('quiz-class-display').textContent = currentQuiz.class;
+    showScreen('screen-student-select');
+  } else {
+    document.getElementById('join-error').classList.remove('hidden');
+  }
+}
+
+async function loadNumbersForClass(cls) {
+  const res = await api('getStudentNumbers', { class: cls });
+  const sel = document.getElementById('student-number-select');
+  sel.innerHTML = '<option value="">— เลือกเลขที่ —</option>';
+  if (res.success && res.numbers) {
+    res.numbers.forEach(n => {
+      const o = document.createElement('option');
+      o.value = n; o.textContent = `เลขที่ ${n}`;
+      sel.appendChild(o);
+    });
+  }
+  document.getElementById('student-name-preview').classList.add('hidden');
+  document.getElementById('btn-confirm-student').disabled = true;
+}
+
+async function loadStudentNameByNumber() {
+  const num = document.getElementById('student-number-select').value;
+  if (!num) {
+    document.getElementById('student-name-preview').classList.add('hidden');
+    document.getElementById('btn-confirm-student').disabled = true;
+    return;
+  }
+  const res = await api('getStudentName', { class: currentQuiz.class, number: num });
+  if (res.success && res.name) {
+    document.getElementById('preview-name').textContent = res.name;
+    document.getElementById('student-name-preview').classList.remove('hidden');
+    document.getElementById('select-error').classList.add('hidden');
+    currentStudent = { name: res.name, class: currentQuiz.class, number: num };
+    document.getElementById('btn-confirm-student').disabled = false;
+  } else {
+    document.getElementById('select-error').classList.remove('hidden');
+    document.getElementById('student-name-preview').classList.add('hidden');
+    document.getElementById('btn-confirm-student').disabled = true;
+  }
+}
+
+async function confirmStudent() {
+  const btn = document.getElementById('btn-confirm-student');
+  btn.disabled = true; btn.textContent = 'กำลังเข้าร่วม...';
+  const res = await apiPost('registerStudent', {
+    quizId: currentQuiz.id,
+    class: currentStudent.class,
+    number: currentStudent.number,
+    name: currentStudent.name
+  });
+  btn.disabled = false; btn.textContent = 'ยืนยัน →';
+  if (res.success) {
+    document.getElementById('wait-student-name').textContent = currentStudent.name;
+    document.getElementById('wait-student-class').textContent = currentStudent.class;
+    document.getElementById('wait-student-num').textContent = currentStudent.number;
+    document.getElementById('wait-quiz-id').textContent = `ควิซ ${currentQuiz.code}`;
+    showScreen('screen-student-waiting');
+    startStudentPolling();
+  } else if (res.error === 'already_registered') {
+    // เคยลงทะเบียนแล้ว → ไปหน้ารอเลย
+    document.getElementById('wait-student-name').textContent = currentStudent.name;
+    document.getElementById('wait-student-class').textContent = currentStudent.class;
+    document.getElementById('wait-student-num').textContent = currentStudent.number;
+    document.getElementById('wait-quiz-id').textContent = `ควิซ ${currentQuiz.code}`;
+    showScreen('screen-student-waiting');
+    startStudentPolling();
+  } else if (res.error === 'already_submitted') {
+    toast('คุณส่งคำตอบแล้ว');
+    showScreen('screen-submitted');
+    document.getElementById('submit-title').textContent = 'ส่งแล้ว ✅';
+    document.getElementById('submit-desc').textContent = 'คุณส่งคำตอบในควิซนี้ไปแล้ว';
+  } else {
+    toast('เกิดข้อผิดพลาด: ' + (res.error||''));
+  }
+}
+
+// ── startStudentPolling defined above ──
+
+// ══════════════════════════════════════
+//  STUDENT: ANSWERING
+// ══════════════════════════════════════
+function startAnswering() {
+  document.getElementById('student-problem').textContent = currentQuiz.problem;
+  document.getElementById('ans-name').textContent = currentStudent.name;
+  document.getElementById('ans-num').textContent = currentStudent.number;
+  const ta = document.getElementById('student-answer');
+  ta.disabled = false; ta.value = '';
+  showScreen('screen-student-answer');
+  ta.focus();
+  setupAntiCheat();
+  startStudentTimer(currentQuiz.time);
+}
+
+function startStudentTimer(seconds) {
+  let remaining = seconds;
+  function tick() {
+    const mm = String(Math.floor(remaining/60)).padStart(2,'0');
+    const ss = String(remaining%60).padStart(2,'0');
+    const el = document.getElementById('student-countdown');
+    el.textContent = `${mm}:${ss}`;
+    // เปลี่ยนสีเมื่อเวลาน้อย
+    el.style.color = remaining <= 30 ? 'var(--danger)' : 'var(--text)';
+    if (remaining <= 0) { clearInterval(studentTimer); autoSubmit(); }
+    else remaining--;
+  }
+  tick();
+  studentTimer = setInterval(tick, 1000);
+}
+
+// ══════════════════════════════════════
+//  ANTI-CHEAT
+// ══════════════════════════════════════
+function setupAntiCheat() {
+  const ta = document.getElementById('student-answer');
+  ta.addEventListener('paste', e => { e.preventDefault(); toast('❌ ห้ามวางข้อความ ต้องพิมพ์เอง'); });
+  document.addEventListener('visibilitychange', handleVis);
+  window.addEventListener('blur', handleBlur);
+}
+
+function handleVis() {
+  if (document.hidden && document.getElementById('screen-student-answer').classList.contains('active'))
+    triggerCheat();
+}
+function handleBlur() {
+  if (document.getElementById('screen-student-answer').classList.contains('active'))
+    triggerCheat();
+}
+
+let cheatCooldown = false;
+function triggerCheat() {
+  if (cheatCooldown) return;
+  cheatCooldown = true;
+  setTimeout(() => cheatCooldown=false, 5000); // cooldown 5 วิ ไม่เด้งซ้ำ
+  cheatCount++;
+  document.getElementById('cheat-overlay').classList.add('show');
+  apiPost('reportCheat', { quizId: currentQuiz.id, name: currentStudent.name, count: cheatCount });
+  let c = 3;
+  const ci = document.getElementById('cheat-counter');
+  ci.textContent = `กลับสู่ควิซใน ${c} วินาที...`;
+  const itv = setInterval(() => {
+    c--;
+    if (c <= 0) { clearInterval(itv); dismissCheatOverlay(); }
+    else ci.textContent = `กลับสู่ควิซใน ${c} วินาที...`;
+  }, 1000);
+}
+
+function dismissCheatOverlay() {
+  document.getElementById('cheat-overlay').classList.remove('show');
+  document.getElementById('student-answer').focus();
+}
+
+function removeAntiCheat() {
+  document.removeEventListener('visibilitychange', handleVis);
+  window.removeEventListener('blur', handleBlur);
+}
+
+// ══════════════════════════════════════
+//  STUDENT: SUBMIT
+// ══════════════════════════════════════
+async function submitAnswer() {
+  const answer = document.getElementById('student-answer').value.trim();
+  if (!answer) { toast('กรุณาพิมพ์คำตอบก่อน'); return; }
+  const btn = document.getElementById('btn-submit-answer');
+  btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+  clearInterval(studentTimer); removeAntiCheat();
+  const res = await apiPost('submitAnswer', {
+    quizId: currentQuiz.id,
+    class: currentStudent.class,
+    number: currentStudent.number,
+    name: currentStudent.name,
+    answer
+  });
+  if (res.success) {
+    document.getElementById('submit-icon').textContent = '✅';
+    document.getElementById('submit-title').textContent = 'ส่งเรียบร้อย!';
+    document.getElementById('submit-desc').textContent = 'รอครูตรวจคะแนน';
+    showScreen('screen-submitted');
+  } else {
+    btn.disabled = false; btn.textContent = 'ส่งคำตอบ ✓';
+    toast('เกิดข้อผิดพลาด ลองอีกครั้ง');
+  }
+}
+
+async function autoSubmit() {
+  removeAntiCheat();
+  const answer = document.getElementById('student-answer').value.trim();
+  await apiPost('submitAnswer', {
+    quizId: currentQuiz.id,
+    class: currentStudent.class,
+    number: currentStudent.number,
+    name: currentStudent.name,
+    answer: answer || '(ไม่ได้ส่ง)'
+  });
+  document.getElementById('submit-icon').textContent = '⏰';
+  document.getElementById('submit-icon').style.background = '#EEE8D0';
+  document.getElementById('submit-title').textContent = 'หมดเวลา';
+  document.getElementById('submit-desc').textContent = answer ? 'ส่งคำตอบอัตโนมัติแล้ว' : 'หมดเวลาก่อนส่งคำตอบ';
+  showScreen('screen-submitted');
+}
+
+function showTimeoutScreen() {
+  clearInterval(studentTimer); removeAntiCheat();
+  document.getElementById('submit-icon').textContent = '🏁';
+  document.getElementById('submit-title').textContent = 'ควิซสิ้นสุดแล้ว';
+  document.getElementById('submit-desc').textContent = 'ครูปิดควิซ';
+  showScreen('screen-submitted');
+}
+
+// ══════════════════════════════════════
+//  UTILITY
+// ══════════════════════════════════════
+function escAttr(str) {
+  return (str||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/\n/g,' ');
+}
+
+// ══════════════════════════════════════
+//  INIT — ตรวจ URL ?code= จาก QR
+// ══════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  if (code) {
+    // มาจาก QR → ข้ามไปหน้า join แล้วกรอกรหัสให้เลย
+    document.getElementById('join-code').value = code.toUpperCase().slice(0,4);
+    showScreen('screen-student-join');
+    // auto join
+    setTimeout(joinQuiz, 300);
+  }
+});
+</script>
+</body>
+</html>

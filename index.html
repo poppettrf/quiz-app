@@ -189,8 +189,26 @@
       </div>
     </div>
     <div class="field">
-      <label>โจทย์ / คำถาม</label>
-      <textarea id="q-problem" placeholder="พิมพ์โจทย์หรือคำถามที่ต้องการให้นักเรียนตอบ..."></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <label style="margin:0;">โจทย์ / คำถาม</label>
+        <button type="button" id="btn-censor" onclick="toggleCensor()"
+          style="display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:12px;font-family:Sarabun,sans-serif;color:var(--text-muted);transition:all .15s;">
+          <span id="censor-icon">👁</span><span id="censor-label">ซ่อนโจทย์</span>
+        </button>
+      </div>
+      <!-- hidden textarea เก็บค่าจริง -->
+      <textarea id="q-problem" style="display:none;"></textarea>
+      <!-- visible input: สลับระหว่าง normal / password -->
+      <textarea id="q-problem-visible"
+        placeholder="พิมพ์โจทย์หรือคำถามที่ต้องการให้นักเรียนตอบ..."
+        oninput="document.getElementById('q-problem').value=this.value"
+        style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);font-family:Sarabun,sans-serif;font-size:15px;color:var(--text);outline:none;resize:vertical;min-height:100px;transition:all .2s;">
+      </textarea>
+      <!-- password input ซ่อน ใช้ตอน censor -->
+      <input type="password" id="q-problem-hidden"
+        placeholder="กำลังพิมพ์โจทย์..."
+        oninput="document.getElementById('q-problem').value=this.value;document.getElementById('q-problem-visible').value=this.value"
+        style="display:none;width:100%;padding:10px 14px;border:2px solid var(--primary-dark);border-radius:var(--radius-sm);background:var(--bg);font-family:monospace;font-size:18px;letter-spacing:3px;color:var(--text);outline:none;transition:all .2s;">
     </div>
     <div class="row">
       <div class="field">
@@ -509,10 +527,56 @@ function teacherLogin() {
 }
 
 // ══════════════════════════════════════
+//  CENSOR TOGGLE
+// ══════════════════════════════════════
+let censorOn = false;
+function toggleCensor() {
+  censorOn = !censorOn;
+  const visible = document.getElementById('q-problem-visible');
+  const hidden  = document.getElementById('q-problem-hidden');
+  const icon    = document.getElementById('censor-icon');
+  const lbl     = document.getElementById('censor-label');
+  const btn     = document.getElementById('btn-censor');
+  const val     = censorOn ? visible.value : hidden.value;
+
+  if (censorOn) {
+    // ซ่อน → เปลี่ยนเป็น password input
+    hidden.value = val;
+    visible.style.display = 'none';
+    hidden.style.display  = 'block';
+    document.getElementById('q-problem').value = val;
+    icon.textContent = '🙈';
+    lbl.textContent  = 'แสดงโจทย์';
+    btn.style.background = 'var(--text)';
+    btn.style.color      = '#fff';
+    btn.style.borderColor = 'var(--text)';
+    hidden.focus();
+  } else {
+    // แสดง → เปลี่ยนกลับเป็น textarea
+    visible.value = val;
+    hidden.style.display  = 'none';
+    visible.style.display = 'block';
+    document.getElementById('q-problem').value = val;
+    icon.textContent = '👁';
+    lbl.textContent  = 'ซ่อนโจทย์';
+    btn.style.background  = 'var(--surface)';
+    btn.style.color       = 'var(--text-muted)';
+    btn.style.borderColor = 'var(--border)';
+    visible.focus();
+  }
+}
+
+// ══════════════════════════════════════
 //  CREATE QUIZ  — โหลดห้องจาก Sheet
 // ══════════════════════════════════════
 async function initCreateQuiz() {
   showScreen('screen-create-quiz');
+  // reset censor — ล้างค่าทุก field แล้วเปิดโหมดปกติ
+  censorOn = true;
+  document.getElementById('q-problem').value = '';
+  document.getElementById('q-problem-visible').value = '';
+  document.getElementById('q-problem-hidden').value = '';
+  toggleCensor(); // toggle จาก true → false = แสดงโหมดปกติ
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('q-date').value = today;
   // โหลดห้องจาก sheet
